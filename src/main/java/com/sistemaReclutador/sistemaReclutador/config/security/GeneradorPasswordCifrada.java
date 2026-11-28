@@ -68,13 +68,26 @@ public class GeneradorPasswordCifrada {
                     "MGF1",
                     MGF1ParameterSpec.SHA256,
                     PSource.PSpecified.DEFAULT
-            );
+            );//aqui ciframos la contraseña original (root)
 
             cipher.init(Cipher.ENCRYPT_MODE, publicKey, parametros);
+            
+/*cipher.init()
 
+Prepara el mecanismo de cifrado.
+- ENCRYPT_MODE: indica que vamos a cifrar.
+- clavePublica: es la clave RSA que se utiliza para cifrar.
+- parametros: contiene la configuración OAEP que acabamos de analizar.
+Todavía no se cifró la contraseña. Estamos preparando el mecanismo*/
+            
             byte[] passwordCifrada = cipher.doFinal(
                     new String(password).getBytes(StandardCharsets.UTF_8)
             );
+            
+            /*Aquí ocurre el cifrado propiamente dicho.
+- Recibe los bytes de la contraseña original.
+- Ejecuta RSA-OAEP.
+- Devuelve un arreglo de bytes con el resultado cifrado.*/
 
             System.out.println("Contraseña cifrada:");
             System.out.println(Base64.getEncoder().encodeToString(passwordCifrada));

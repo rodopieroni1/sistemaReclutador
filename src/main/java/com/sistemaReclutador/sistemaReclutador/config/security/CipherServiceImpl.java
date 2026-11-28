@@ -94,7 +94,7 @@ public class CipherServiceImpl implements CipherService {
                     .decode(encryptedPassword.trim());
 
             byte[] decryptedBytes = cipher.doFinal(encryptedBytes);
-
+System.out.println("Clave decodificaddaaaaa: "+ decryptedBytes);
             return new String(decryptedBytes, StandardCharsets.UTF_8);
 
         } catch (IOException | GeneralSecurityException
