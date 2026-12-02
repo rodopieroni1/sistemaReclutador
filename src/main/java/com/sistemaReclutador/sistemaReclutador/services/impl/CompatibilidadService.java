@@ -206,8 +206,7 @@ public class CompatibilidadService {
 			}
 			List<String> informacionCv = obtenerInformacionPorCategoria(requisito.getCategoria(), cv);
 			String descripcion = requisito.getDescripcion();
-			boolean encontrado = informacionCv.stream().filter(dato -> dato != null).map(this::normalizar)
-					.anyMatch(dato -> (" " + dato + " ").contains(" " + normalizar(descripcion) + " "));
+			boolean encontrado = coincidePorPalabras(descripcion, informacionCv);
 			if (encontrado) {
 				cumplidos.add(tipo + ": " + descripcion);
 				listaCumplidos.add(descripcion);
@@ -247,6 +246,7 @@ public class CompatibilidadService {
 
 	private void evaluarLista(String tipo, List<String> requisitos, List<String> informacionCv, List<String> cumplidos,
 			List<String> noAcreditados, List<String> listaCumplidos, List<String> listaNoAcreditados) {
+
 		if (requisitos == null) {
 			return;
 		}
@@ -254,8 +254,7 @@ public class CompatibilidadService {
 			if (requisito == null || requisito.isBlank()) {
 				continue;
 			}
-			boolean encontrado = informacionCv.stream().filter(dato -> dato != null).map(this::normalizar)
-					.anyMatch(dato -> (" " + dato + " ").contains(" " + normalizar(requisito) + " "));
+			boolean encontrado = coincidePorPalabras(requisito, informacionCv);
 			String descripcion = tipo + ": " + requisito;
 			if (encontrado) {
 				cumplidos.add(descripcion);
@@ -326,28 +325,19 @@ public class CompatibilidadService {
 		if (oferta == null || cv == null) {
 			return null;
 		}
-
 		List<String> formacionRequerida = oferta.getFormacionRequerida();
 		List<String> formacionCv = cv.getFormacionAcademica();
+
 		if (formacionRequerida == null || formacionCv == null) {
 			return null;
 		}
 		List<String> requeridasValidas = formacionRequerida.stream().filter(f -> f != null && !f.isBlank()).toList();
-		List<String> formacionValida = formacionCv.stream().filter(f -> f != null && !f.isBlank()).map(this::normalizar)
-				.toList();
-		if (requeridasValidas.isEmpty() || formacionValida.isEmpty()) {
+		if (requeridasValidas.isEmpty() || formacionCv.isEmpty()) {
 			return null;
 		}
 		int encontradas = 0;
 		for (String formacion : requeridasValidas) {
-			String requisito = normalizar(formacion);
-			boolean encontrada = formacionValida.stream().anyMatch(f -> {
-				boolean coincidenciaLiteral = (" " + f + " ").contains(" " + requisito + " ");
-				boolean tituloJuridico = (requisito.contains("abogado") || requisito.contains("procurador"))
-						&& (f.matches(".*\\babogada?\\b.*") || f.matches(".*\\bprocuradora?\\b.*"));
-				return coincidenciaLiteral || tituloJuridico;
-			});
-			if (encontrada) {
+			if (coincidePorPalabras(formacion, formacionCv)) {
 				encontradas++;
 			}
 		}
@@ -355,7 +345,6 @@ public class CompatibilidadService {
 	}
 
 	public CompatibilidadDTO analizarCompatibilidad(OfertaAnalisisDTO oferta, CvAnalisisDTO cv) {
-
 		return analizarCompatibilidad(oferta, cv, null);
 	}
 
@@ -423,6 +412,33 @@ public class CompatibilidadService {
 		resultado.setRequisitosDeseablesNoEncontrados(requisitos.getRequisitosDeseablesNoEncontrados());
 
 		return resultado;
+	}
+
+	private boolean coincidePorPalabras(String requisito, List<String> informacionCv) {
+
+		if (requisito == null || informacionCv == null || informacionCv.isEmpty()) {
+			return false;
+		}
+
+		List<String> palabrasIgnoradas = List.of("de", "del", "la", "el", "los", "las", "y", "en", "con", "para", "por",
+				"un", "una", "al", "se", "que", "como", "a");
+
+		List<String> palabrasRequisito = List.of(normalizar(requisito).split("\\s+")).stream()
+				.filter(p -> p.length() > 2 && !palabrasIgnoradas.contains(p)).toList();
+
+		if (palabrasRequisito.isEmpty()) {
+			return false;
+		}
+
+		List<String> palabrasCv = informacionCv.stream().filter(d -> d != null && !d.isBlank()).map(this::normalizar)
+				.flatMap(d -> List.of(d.split("\\s+")).stream()).toList();
+
+		long coincidencias = palabrasRequisito.stream().filter(p -> palabrasCv.stream()
+				.anyMatch(cv -> cv.equals(p) || (p.length() > 5 && cv.startsWith(p.substring(0, 5))))).count();
+
+		double porcentaje = (double) coincidencias / palabrasRequisito.size();
+
+		return porcentaje >= 0.50;
 	}
 
 	private String normalizar(String texto) {
