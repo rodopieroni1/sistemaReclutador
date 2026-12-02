@@ -195,50 +195,146 @@ public class CompatibilidadService {
 	}
 
 	private void evaluarListaCategorizada(String tipo, List<RequisitoAnalisisDTO> requisitos, CvAnalisisDTO cv,
-			List<String> cumplidos, List<String> noAcreditados, List<String> listaCumplidos,
-			List<String> listaNoAcreditados) {
-		if (requisitos == null) {
-			return;
-		}
-		for (RequisitoAnalisisDTO requisito : requisitos) {
-			if (requisito == null || requisito.getDescripcion() == null || requisito.getDescripcion().isBlank()) {
-				continue;
-			}
-			List<String> informacionCv = obtenerInformacionPorCategoria(requisito.getCategoria(), cv);
-			String descripcion = requisito.getDescripcion();
-			boolean encontrado = informacionCv.stream().filter(dato -> dato != null).map(this::normalizar)
-					.anyMatch(dato -> (" " + dato + " ").contains(" " + normalizar(descripcion) + " "));
-			if (encontrado) {
-				cumplidos.add(tipo + ": " + descripcion);
-				listaCumplidos.add(descripcion);
-			} else {
-				noAcreditados.add(tipo + ": " + descripcion);
-				listaNoAcreditados.add(descripcion);
-			}
-		}
+	        List<String> cumplidos, List<String> noAcreditados, List<String> listaCumplidos,
+	        List<String> listaNoAcreditados) {
+
+	    if (requisitos == null) {
+	        return;
+	    }
+
+	    for (RequisitoAnalisisDTO requisito : requisitos) {
+
+	        if (requisito == null || requisito.getDescripcion() == null
+	                || requisito.getDescripcion().isBlank()) {
+	            continue;
+	        }
+
+	        String descripcion = requisito.getDescripcion();
+	        List<String> informacionCv = obtenerInformacionPorCategoria(requisito.getCategoria(), cv);
+
+	        boolean encontrado = coincideEvidencia(descripcion, informacionCv, requisito.getCategoria());
+
+	        if (encontrado) {
+	            cumplidos.add(tipo + ": " + descripcion);
+	            listaCumplidos.add(descripcion);
+	        } else {
+	            noAcreditados.add(tipo + ": " + descripcion);
+	            listaNoAcreditados.add(descripcion);
+	        }
+	    }
 	}
 
 	private List<String> obtenerInformacionPorCategoria(String categoria, CvAnalisisDTO cv) {
 
-		if (cv == null || categoria == null) {
-			return new ArrayList<>();
-		}
-		switch (normalizar(categoria)) {
-		case "experiencia":
-			return cv.getExperienciasLaborales() != null ? cv.getExperienciasLaborales() : new ArrayList<>();
-		case "habilidades":
-			return cv.getHabilidades() != null ? cv.getHabilidades() : new ArrayList<>();
-		case "formacion":
-			return cv.getFormacionAcademica() != null ? cv.getFormacionAcademica() : new ArrayList<>();
-		case "certificaciones":
-			return cv.getCertificaciones() != null ? cv.getCertificaciones() : new ArrayList<>();
-		case "idiomas":
-			return cv.getIdiomas() != null ? cv.getIdiomas() : new ArrayList<>();
-		default:
-			throw new IllegalArgumentException("Categoría de requisito no válida: " + categoria);
-		}
+	    if (cv == null || categoria == null) {
+	        return new ArrayList<>();
+	    }
+
+	    switch (normalizar(categoria)) {
+
+	    case "experiencia":
+	        return cv.getExperienciasLaborales() != null
+	                ? cv.getExperienciasLaborales() : new ArrayList<>();
+
+	    case "habilidades":
+	        return cv.getHabilidades() != null
+	                ? cv.getHabilidades() : new ArrayList<>();
+
+	    case "formacion":
+	        List<String> formacion = new ArrayList<>();
+
+	        if (cv.getFormacionAcademica() != null) {
+	            formacion.addAll(cv.getFormacionAcademica());
+	        }
+
+	        if (cv.getCertificaciones() != null) {
+	            formacion.addAll(cv.getCertificaciones());
+	        }
+
+	        return formacion;
+
+	    case "certificaciones":
+	        return cv.getCertificaciones() != null
+	                ? cv.getCertificaciones() : new ArrayList<>();
+
+	    case "idiomas":
+	        return cv.getIdiomas() != null
+	                ? cv.getIdiomas() : new ArrayList<>();
+
+	    default:
+	        throw new IllegalArgumentException("Categoría de requisito no válida: " + categoria);
+	    }
 	}
 
+	private boolean coincideEvidencia(String requisito, List<String> evidencias, String categoria) {
+
+	    if (requisito == null || evidencias == null) {
+	        return false;
+	    }
+
+	    String requisitoNormalizado = normalizar(requisito);
+	    String categoriaNormalizada = normalizar(categoria);
+
+	    for (String evidencia : evidencias) {
+
+	        if (evidencia == null || evidencia.isBlank()) {
+	            continue;
+	        }
+
+	        String evidenciaNormalizada = normalizar(evidencia);
+
+	        // Coincidencia literal
+	        if ((" " + evidenciaNormalizada + " ").contains(" " + requisitoNormalizado + " ")) {
+	            return true;
+	        }
+
+	        // Equivalencias de títulos universitarios
+	        if (categoriaNormalizada.equals("formacion")) {
+
+	            if (requisitoNormalizado.contains("abogado")
+	                    && evidenciaNormalizada.contains("abogad")) {
+	                return true;
+	            }
+
+	            if (requisitoNormalizado.contains("procurador")
+	                    && evidenciaNormalizada.contains("procurador")) {
+	                return true;
+	            }
+	        }
+
+	        // Equivalencias de experiencia en ámbitos jurídicos
+	        if (categoriaNormalizada.equals("experiencia")) {
+
+	            if (requisitoNormalizado.contains("estudios juridicos")
+	                    || requisitoNormalizado.contains("estudio juridico")) {
+
+	                if (evidenciaNormalizada.contains("estudio juridico")) {
+	                    return true;
+	                }
+	            }
+
+	            if (requisitoNormalizado.contains("organismos judiciales")
+	                    || requisitoNormalizado.contains("organismo judicial")) {
+
+	                if (evidenciaNormalizada.contains("juzgado")
+	                        || evidenciaNormalizada.contains("poder judicial")
+	                        || evidenciaNormalizada.contains("organismo judicial")) {
+	                    return true;
+	                }
+	            }
+
+	            if (requisitoNormalizado.contains("areas legales")
+	                    || requisitoNormalizado.contains("area legal")) {
+
+	                if (evidenciaNormalizada.contains("area legal")) {
+	                    return true;
+	                }
+	            }
+	        }
+	    }
+
+	    return false;
+	}
 	private void agregarInformacion(List<String> destino, List<String> origen) {
 		if (origen != null) {
 			destino.addAll(origen);
@@ -323,37 +419,142 @@ public class CompatibilidadService {
 	}
 
 	public Double evaluarFormacion(OfertaAnalisisDTO oferta, CvAnalisisDTO cv) {
-		if (oferta == null || cv == null) {
-			return null;
-		}
 
-		List<String> formacionRequerida = oferta.getFormacionRequerida();
-		List<String> formacionCv = cv.getFormacionAcademica();
-		if (formacionRequerida == null || formacionCv == null) {
-			return null;
-		}
-		List<String> requeridasValidas = formacionRequerida.stream().filter(f -> f != null && !f.isBlank()).toList();
-		List<String> formacionValida = formacionCv.stream().filter(f -> f != null && !f.isBlank()).map(this::normalizar)
-				.toList();
-		if (requeridasValidas.isEmpty() || formacionValida.isEmpty()) {
-			return null;
-		}
-		int encontradas = 0;
-		for (String formacion : requeridasValidas) {
-			String requisito = normalizar(formacion);
-			boolean encontrada = formacionValida.stream().anyMatch(f -> {
-				boolean coincidenciaLiteral = (" " + f + " ").contains(" " + requisito + " ");
-				boolean tituloJuridico = (requisito.contains("abogado") || requisito.contains("procurador"))
-						&& (f.matches(".*\\babogada?\\b.*") || f.matches(".*\\bprocuradora?\\b.*"));
-				return coincidenciaLiteral || tituloJuridico;
-			});
-			if (encontrada) {
-				encontradas++;
-			}
-		}
-		return (double) encontradas / requeridasValidas.size();
+	    if (oferta == null || cv == null || oferta.getFormacionRequerida() == null) {
+	        return null;
+	    }
+
+	    List<String> academica = cv.getFormacionAcademica() != null
+	            ? cv.getFormacionAcademica() : new ArrayList<>();
+
+	    List<String> certificaciones = cv.getCertificaciones() != null
+	            ? cv.getCertificaciones() : new ArrayList<>();
+
+	    if (academica.isEmpty() && certificaciones.isEmpty()) {
+	        return null;
+	    }
+
+	    List<String> clavesEvaluadas = new ArrayList<>();
+
+	    int encontradas = 0;
+	    int total = 0;
+
+	    for (String requisito : oferta.getFormacionRequerida()) {
+
+	        if (requisito == null || requisito.isBlank()) {
+	            continue;
+	        }
+
+	        String clave = claveFormacion(requisito);
+
+	        // Evita evaluar dos veces el mismo requisito.
+	        if (clave.isBlank() || clavesEvaluadas.contains(clave)) {
+	            continue;
+	        }
+
+	        clavesEvaluadas.add(clave);
+	        total++;
+
+	        List<String> fuente = esCapacitacion(requisito)
+	                ? certificaciones : academica;
+
+	        String textoFuente = String.join(" ",
+	                fuente.stream()
+	                        .filter(d -> d != null && !d.isBlank())
+	                        .map(this::normalizar)
+	                        .toList());
+
+	        if (coincideFormacion(requisito, textoFuente)) {
+	            encontradas++;
+	        }
+	    }
+
+	    return total == 0 ? null : (double) encontradas / total;
+	}
+	
+	private boolean esCapacitacion(String requisito) {
+
+	    String texto = normalizar(requisito);
+
+	    return texto.contains("curso")
+	            || texto.contains("capacitacion")
+	            || texto.contains("seminario")
+	            || texto.contains("taller")
+	            || texto.contains("certificacion");
+	}
+	
+	private String claveFormacion(String texto) {
+
+	    List<String> ignorar = List.of(
+	            "titulo", "universitario", "universitaria",
+	            "de", "del", "la", "el", "los", "las",
+	            "en", "y", "o", "se", "valoraran",
+	            "valorara", "solicitado", "requerido"
+	    );
+
+	    return normalizar(texto).split("\\s+").length == 0 ? "" :
+	            java.util.Arrays.stream(normalizar(texto).split("\\s+"))
+	                    .filter(p -> !ignorar.contains(p))
+	                    .map(this::normalizarGenero)
+	                    .distinct()
+	                    .sorted()
+	                    .collect(java.util.stream.Collectors.joining(" "));
 	}
 
+	private String normalizarGenero(String palabra) {
+
+	    // Unifica variantes como abogado/abogada y técnico/técnica.
+	    if (palabra.length() > 4
+	            && (palabra.endsWith("a") || palabra.endsWith("o"))) {
+	        palabra = palabra.substring(0, palabra.length() - 1);
+	    }
+
+	    // Unifica plurales.
+	    if (palabra.length() > 4 && palabra.endsWith("s")) {
+	        palabra = palabra.substring(0, palabra.length() - 1);
+	    }
+
+	    return palabra;
+	}
+	
+	private boolean coincideFormacion(String requisito, String textoCv) {
+
+	    if (textoCv == null || textoCv.isBlank()) {
+	        return false;
+	    }
+
+	    String textoNormalizado = normalizarGeneroEnTexto(textoCv);
+
+	    // Admite alternativas: Abogado/a o Procurador/a.
+	    String[] alternativas = normalizar(requisito).split("\\s+o\\s+");
+
+	    for (String alternativa : alternativas) {
+
+	        List<String> palabras = java.util.Arrays.stream(alternativa.split("\\s+"))
+	                .filter(p -> !List.of(
+	                        "titulo", "universitario", "universitaria",
+	                        "de", "del", "la", "el", "en", "y", "se",
+	                        "valoraran", "valorara", "a"
+	                ).contains(p))
+	                .map(this::normalizarGenero)
+	                .filter(p -> !p.isBlank())
+	                .toList();
+
+	        if (!palabras.isEmpty()
+	                && palabras.stream().allMatch(textoNormalizado::contains)) {
+	            return true;
+	        }
+	    }
+
+	    return false;
+	}
+	
+	private String normalizarGeneroEnTexto(String texto) {
+
+	    return java.util.Arrays.stream(normalizar(texto).split("\\s+"))
+	            .map(this::normalizarGenero)
+	            .collect(java.util.stream.Collectors.joining(" "));
+	}
 	public CompatibilidadDTO analizarCompatibilidad(OfertaAnalisisDTO oferta, CvAnalisisDTO cv) {
 
 		return analizarCompatibilidad(oferta, cv, null);

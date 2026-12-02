@@ -28,7 +28,7 @@ import org.springframework.stereotype.Service;
 public class CipherServiceImpl implements CipherService {
 
     /**
-     * Ruta del archivo de clave privada RSA.
+     * Ruta del archivo de clave privada RSA. en realidad es clave PRIVADA
      */
     private String publicKeyPath;
 
@@ -39,7 +39,8 @@ public class CipherServiceImpl implements CipherService {
      */
     @Override
     public void setPublicKeyPath(String publicKeyPath) {
-        this.publicKeyPath = publicKeyPath;
+        this.publicKeyPath = publicKeyPath; // AQUI SE RECIBE LA RUTA A LA CLAVE PRIVADA
+        //THIS SIGNIFICA  que estamos haciendo referencia al atributo de nuestro objeto.
     }
 
     /**
