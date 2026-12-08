@@ -11,7 +11,7 @@ import com.sistemaReclutador.sistemaReclutador.Enum.TipoUsuario;
 @RequiredArgsConstructor
 @Component
 public class JwtUtil {
-	private static final long EXPIRATION_TIME = 5 * 60 * 1000;
+	private static final long EXPIRATION_TIME = 15 * 60 * 1000;
 	private static final String SECRET = "clave-secreta-super-segura-clave-muy-larga";
 	private static final SecretKey SECRET_KEY = Keys.hmacShaKeyFor(SECRET.getBytes());
 
