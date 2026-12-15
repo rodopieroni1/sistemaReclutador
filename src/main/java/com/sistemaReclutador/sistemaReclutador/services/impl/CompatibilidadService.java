@@ -395,6 +395,7 @@ public class CompatibilidadService {
 
 	public CompatibilidadDTO analizarCompatibilidad(OfertaAnalisisDTO oferta, CvAnalisisDTO cv, Perfil perfil) {
 
+		//aqui puede estrar el quilombo
 		Double experiencia = evaluarExperiencia(oferta, cv);
 		Double habilidades = evaluarHabilidades(oferta, cv);
 		Double formacion = evaluarFormacion(oferta, cv);

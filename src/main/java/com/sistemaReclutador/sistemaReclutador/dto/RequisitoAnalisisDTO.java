@@ -7,4 +7,5 @@ public class RequisitoAnalisisDTO {
 
     private String categoria;
     private String descripcion;
+    private String grupoEquivalencia;
 }
